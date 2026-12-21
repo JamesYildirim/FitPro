@@ -376,6 +376,9 @@ body.auth-mode .topbar, body.auth-mode .nav { display: none; }
 .rx-edit b { display: block; font-size: 15px; border-bottom: 1px dashed var(--line-2); }
 .rx-edit span { font-size: 11px; color: var(--muted); }
 .rx-edit:hover b, .rx-edit:focus-visible b { border-bottom-color: var(--lime); }
+.ex-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.ex-tools [data-remove] { grid-column: 1 / -1; }
+.ex-tools .btn:disabled { opacity: .4; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .setting-row:first-of-type { border-top: 0; }
 .setting-row .tiny { display: block; margin-top: 2px; }

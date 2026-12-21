@@ -34,7 +34,12 @@ export function dailyTargets() {
 // Mevcut programın yerine yenisini koymadan önce gerekirse onay ister
 async function confirmReplace() {
   const p = state.program;
-  if (!p || !p.createdAt || profileChanges().length) return true;
+  if (!p) return true;
+  // Elle yapılan değişiklikler (eklenen hareket, set/tekrar, süper set) yeni programda kaybolur
+  const edited = p.week.some((d) => !d.rest && d.exercises.some((e) => e.added || e.custom || e.ss));
+  if (edited) return ask("Programda elle yaptığın değişiklikler var (eklenen hareketler, set/tekrar düzenlemeleri, süper setler). Yeni program oluşturulursa bunlar silinir.",
+    { title: "Yeni program oluşturulsun mu?", ok: "Sil ve oluştur", cancel: "Programa devam", danger: true });
+  if (!p.createdAt || profileChanges().length) return true;
   const age = Date.now() - p.createdAt;
   if (age < DAY_MS || age >= 42 * DAY_MS) return true;
   const days = Math.floor(age / DAY_MS);

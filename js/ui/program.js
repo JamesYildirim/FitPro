@@ -1,10 +1,11 @@
 // Program sekmesi: hedef/gün/deneyim seçimi, haftalık program, hareket değiştirme
 import { state, save } from "../state/store.js";
-import { replaceExercise, supersetGroup, continuesSuperset, toggleSuperset, editPrescription, resetPrescription, repsUnit, repsRange, restText } from "../core/program.js";
+import { replaceExercise, supersetGroup, continuesSuperset, toggleSuperset, editPrescription, resetPrescription, repsUnit, repsRange, restText,
+  addExercise, removeExercise, moveExercise } from "../core/program.js";
 import { settings } from "../state/settings.js";
-import { openSwap } from "./swap.js";
+import { openSwap, openAddExercise } from "./swap.js";
 import { EX, EQUIPMENT } from "../data/exercises.js";
-import { esc, fmt, fmtDate, icon, toast, DAY_MS, shortDay, todayName, openSheet } from "./dom.js";
+import { esc, fmt, fmtDate, icon, toast, DAY_MS, shortDay, todayName, openSheet, ask } from "./dom.js";
 import { bindDemoClicks } from "./demo.js";
 import { createProgram, profileChanges, sexLabel } from "./plan.js";
 import { startSession } from "./workout.js";
@@ -56,7 +57,8 @@ function lockInfo(p) {
 
 function dayView(p, i) {
   const d = p.week[i];
-  if (d.rest) return `<div class="card"><div class="h3">${esc(d.day)}</div><div class="small muted" style="margin-top:4px">Dinlenme / aktif toparlanma: yürüyüş, hafif esneme, iyi uyku.</div></div>`;
+  if (d.rest) return `<div class="card"><div class="h3">${esc(d.day)}</div><div class="small muted" style="margin-top:4px">Dinlenme / aktif toparlanma: yürüyüş, hafif esneme, iyi uyku.</div>
+    <button type="button" class="btn outline block" style="margin-top:12px" data-act="add">${icon("plus")} Bu güne hareket ekle</button></div>`;
   return `<div class="card">
     <div class="between" style="margin-bottom:8px">
       <div><div class="eyebrow">${esc(d.day)}${d.day === todayName() ? " · bugün" : ""}</div><div class="h2">${esc(d.title)}</div>
@@ -80,13 +82,15 @@ function dayView(p, i) {
       ${next ? `<div class="ss-link${linked ? " on" : ""}"><button type="button" data-link="${j}" aria-pressed="${linked}"
         aria-label="${esc(e.name)} ve ${esc(next.name)} ${linked ? "süper setini ayır" : "süper set yap"}">${linked ? `${icon("x")} Süper seti ayır` : `${icon("plus")} Süper set`}</button></div>` : ""}`;
     }).join("")}
-    <button type="button" class="btn primary block" style="margin-top:12px" data-act="start">${icon("play")} Bu antrenmanı başlat</button>
+    <button type="button" class="btn outline block" style="margin-top:12px" data-act="add">${icon("plus")} Hareket ekle</button>
+    <button type="button" class="btn primary block" style="margin-top:8px" data-act="start">${icon("play")} Bu antrenmanı başlat</button>
   </div>`;
 }
 
 // Set / tekrar / dinlenme düzenleme penceresi
 function openEditSheet(p, dayIndex, exIndex, onDone) {
   const e = p.week[dayIndex].exercises[exIndex];
+  const count = p.week[dayIndex].exercises.length;
   const unit = repsUnit(e.reps);
   const [lo0, hi0] = repsRange(e.reps) || [8, 12];
   const v = { sets: e.sets, lo: lo0, hi: hi0, restS: e.restS || 90 };
@@ -113,6 +117,11 @@ function openEditSheet(p, dayIndex, exIndex, onDone) {
     ${restNote ? `<p class="tiny muted" style="margin:0 0 10px">${esc(restNote)}</p>` : ""}
     <button type="button" class="btn primary block" data-save>Kaydet</button>
     ${e.orig ? `<button type="button" class="btn block" style="margin-top:8px" data-reset>Bilimsel öneriye dön</button>` : ""}
+    <div class="ex-tools">
+      <button type="button" class="btn sm" data-move="-1" ${exIndex === 0 ? "disabled" : ""}>${icon("arrowUp")} Yukarı</button>
+      <button type="button" class="btn sm" data-move="1" ${exIndex === count - 1 ? "disabled" : ""}><span style="display:inline-flex;transform:rotate(180deg)">${icon("arrowUp")}</span> Aşağı</button>
+      <button type="button" class="btn sm danger" data-remove>${icon("trash")} Programdan çıkar</button>
+    </div>
   `, { label: e.name + " set ve tekrar düzenle" });
   const el = sheet.el;
   const max = { sets: 10, lo: unit === "sn" ? 600 : unit === "m" ? 400 : 100, restS: 600 };
@@ -139,6 +148,17 @@ function openEditSheet(p, dayIndex, exIndex, onDone) {
   el.querySelector("[data-reset]")?.addEventListener("click", () => {
     resetPrescription(p, dayIndex, exIndex);
     save(); sheet.close(); onDone("Bilimsel öneriye dönüldü");
+  });
+  el.querySelectorAll("[data-move]").forEach((b) => b.addEventListener("click", () => {
+    if (moveExercise(p, dayIndex, exIndex, +b.dataset.move)) { save(); sheet.close(); onDone(b.dataset.move === "-1" ? "Yukarı taşındı" : "Aşağı taşındı"); }
+  }));
+  el.querySelector("[data-remove]").addEventListener("click", async () => {
+    const last = count === 1;
+    const ok = await ask(last ? `${e.name} bu günün tek hareketi. Çıkarınca ${p.week[dayIndex].day} dinlenme günü olur.` : `${e.name} bu günden çıkarılacak. İstersen sonra "Hareket ekle" ile geri ekleyebilirsin.`,
+      { title: "Hareket çıkarılsın mı?", ok: "Çıkar", cancel: "Vazgeç", danger: true });
+    if (!ok) return;
+    removeExercise(p, dayIndex, exIndex);
+    save(); sheet.close(); onDone(`${e.name} çıkarıldı`);
   });
   paint();
 }
@@ -222,6 +242,13 @@ export function render(main, ctx) {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "regen") create(p.input);
     if (act === "reroll") create(p.input);
+    if (act === "add") {
+      const dayIndex = selectedDay;
+      const env = { location: p.input?.location || "salon", equipment: p.input?.equipment || [] };
+      openAddExercise(p.week[dayIndex], env, (name) => {
+        if (addExercise(p, dayIndex, name)) { save(); ctx.refresh(); toast(`${name} eklendi · set/tekrarı düzenleyebilirsin`); }
+      });
+    }
     if (act === "start") startSession(selectedDay).then((ok) => ok && ctx.go("workout"));
   });
 }

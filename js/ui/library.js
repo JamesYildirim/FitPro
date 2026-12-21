@@ -7,7 +7,7 @@ import { esc, fmt } from "./dom.js";
 import { thumbSvg, bindDemoClicks } from "./demo.js";
 import { bodyMap, muscleLevels } from "./bodymap.js";
 
-const GROUPS = {
+export const GROUPS = {
   squat: "Squat / Bacak", hinge: "Deadlift / Kalça", hpush: "Göğüs (yatay itiş)", hpull: "Sırt (yatay çekiş)",
   vpush: "Omuz (dikey itiş)", vpull: "Sırt (dikey çekiş)", lunge: "Tek bacak", legcurl: "Arka bacak",
   legext: "Ön bacak", calf: "Baldır", lateral: "Yan omuz", facepull: "Arka omuz", biceps: "Biseps",

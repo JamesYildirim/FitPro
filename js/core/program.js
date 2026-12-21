@@ -502,6 +502,78 @@ export function editPrescription(program, dayIndex, exIndex, { sets, lo, hi, res
   return true;
 }
 
+// ---------- Elle hareket ekleme / çıkarma / sıralama ----------
+// Hareketin bulunduğu havuz ve kütüphane kaydı
+export function findExercise(name) {
+  for (const [pool, list] of Object.entries(EX)) {
+    const ex = list.find((e) => e.name === name);
+    if (ex) return { pool, ex };
+  }
+  return null;
+}
+const programEnv = (program) => ({ location: program.input?.location || "salon", equipment: program.input?.equipment || [] });
+// Programın hedefine göre başlangıç reçetesi (izolasyon / bileşik); sonradan düzenlenebilir
+function newEntry(program, name) {
+  const found = findExercise(name);
+  if (!found) return null;
+  const { pool, ex } = found;
+  const g = GOALS[program.input?.goal] || GOALS.kas;
+  const rx = ex.iso ? g.iso : g.comp;
+  const baseReps = fmtReps(rx.reps);
+  const env = programEnv(program);
+  return {
+    name, role: ex.iso ? (ex.core ? "Core" : "İzolasyon") : "Bileşik", sets: rx.sets, reps: timedReps(name) || baseReps, baseReps,
+    rest: rx.rest, restS: rx.restS, pool, mus: musclesOf(name, pool),
+    alts: EX[pool].filter((e) => isAvailable(e.name, env)).map((e) => e.name).concat(isAvailable(name, env) ? [] : [name]),
+    added: true,
+  };
+}
+// Tek başına kalan süper set etiketini temizle
+function cleanSupersets(ex) {
+  for (let k = 0; k < ex.length; k++) if (ex[k].ss && !supersetGroup(ex, k)) delete ex[k].ss;
+}
+function afterDayChange(program, day) {
+  cleanSupersets(day.exercises);
+  if (!day.exercises.length) { // son hareket çıktıysa gün dinlenme gününe döner
+    for (const k of Object.keys(day)) if (k !== "day") delete day[k];
+    day.rest = true;
+  } else day.minutes = estimateMinutes(day);
+  program.volume = volumeTable(program);
+}
+
+// Güne hareket ekler (dinlenme günüyse antrenman gününe çevirir). Aynı günde varsa false.
+export function addExercise(program, dayIndex, name) {
+  const day = program.week[dayIndex];
+  if (!day) return false;
+  if (day.rest) Object.assign(day, { rest: false, title: "Kendi antrenmanım", type: "full", exercises: [] });
+  if (day.exercises.some((e) => e.name === name)) return false;
+  const entry = newEntry(program, name);
+  if (!entry) return false;
+  day.exercises.push(entry);
+  afterDayChange(program, day);
+  return true;
+}
+
+export function removeExercise(program, dayIndex, exIndex) {
+  const day = program.week[dayIndex];
+  if (!day?.exercises?.[exIndex]) return false;
+  day.exercises.splice(exIndex, 1);
+  afterDayChange(program, day);
+  return true;
+}
+
+// dir: -1 yukarı, +1 aşağı. Taşınan hareket süper setinden çıkar.
+export function moveExercise(program, dayIndex, exIndex, dir) {
+  const day = program.week[dayIndex];
+  const ex = day?.exercises;
+  const to = exIndex + dir;
+  if (!ex?.[exIndex] || !ex[to]) return false;
+  delete ex[exIndex].ss;
+  [ex[exIndex], ex[to]] = [ex[to], ex[exIndex]];
+  afterDayChange(program, day);
+  return true;
+}
+
 // Bilimsel öneriye geri dön
 export function resetPrescription(program, dayIndex, exIndex) {
   const day = program.week[dayIndex];
