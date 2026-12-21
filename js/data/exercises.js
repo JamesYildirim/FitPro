@@ -39,6 +39,7 @@ export const EX = {
     { name: "Incline Dumbbell Press", safe: true, met: true },
     { name: "Push-up", safe: true, met: true },
     { name: "Machine Chest Press", safe: true },
+    { name: "Incline Machine Press", safe: true },
     { name: "Parallel Bar Dips", adv: true },
     { name: "Knee Push-up", safe: true, met: true },
     { name: "Dumbbell Floor Press", safe: true, met: true },
@@ -63,6 +64,7 @@ export const EX = {
     { name: "Seated Dumbbell Shoulder Press", safe: true, met: true },
     { name: "Standing Dumbbell Shoulder Press", met: true },
     { name: "Landmine Press", safe: true },
+    { name: "Machine Shoulder Press", safe: true },
     { name: "Arnold Press", safe: true, met: true },
     { name: "Pike Push-up", met: true },
     { name: "Band Overhead Press", safe: true, met: true },
@@ -73,6 +75,8 @@ export const EX = {
     { name: "Chin-up", adv: true, met: true },
     { name: "Lat Pulldown", safe: true },
     { name: "Neutral-Grip Lat Pulldown", safe: true },
+    { name: "Wide-Grip Lat Pulldown", safe: true },
+    { name: "Close-Grip Lat Pulldown", safe: true },
     { name: "Assisted Pull-up (Machine)", safe: true },
     { name: "Negative Pull-up", safe: true, met: true },
     { name: "Band Lat Pulldown", safe: true, met: true },
@@ -102,6 +106,7 @@ export const EX = {
   facepull: [
     { name: "Face Pull", safe: true, iso: true }, { name: "Reverse Fly", safe: true, iso: true },
     { name: "Band Pull-Apart", safe: true, iso: true }, { name: "Band Face Pull", safe: true, iso: true },
+    { name: "Reverse Pec Deck", safe: true, iso: true },
   ],
   biceps: [
     { name: "Dumbbell Biceps Curl", safe: true, iso: true }, { name: "Hammer Curl", safe: true, iso: true },
@@ -112,6 +117,7 @@ export const EX = {
     { name: "Triceps Pushdown", safe: true, iso: true }, { name: "Overhead Triceps Extension", safe: true, iso: true },
     { name: "Skull Crusher (EZ-Bar)", iso: true }, { name: "Single-Arm Cable Pushdown", safe: true, iso: true },
     { name: "Chair Dips", iso: true }, { name: "Diamond Push-up", iso: true }, { name: "Band Pushdown", safe: true, iso: true },
+    { name: "Rope Triceps Pushdown", safe: true, iso: true },
   ],
   chestfly: [
     { name: "Cable Fly", safe: true, iso: true }, { name: "Pec Deck", safe: true, iso: true },
@@ -184,7 +190,8 @@ const GYM_GEAR = {
     "Barbell Row", "Pendlay Row", "T-Bar Row", "Overhead Press (Barbell)", "Push Press", "Landmine Press", "Barbell Split Squat",
     "EZ-Bar Curl", "Skull Crusher (EZ-Bar)"],
   cable: ["Seated Cable Row", "Lat Pulldown", "Neutral-Grip Lat Pulldown", "Cable Lateral Raise", "Face Pull", "Cable Curl",
-    "Triceps Pushdown", "Single-Arm Cable Pushdown", "Cable Fly", "Cable Crunch"],
+    "Triceps Pushdown", "Single-Arm Cable Pushdown", "Cable Fly", "Cable Crunch", "Wide-Grip Lat Pulldown",
+    "Close-Grip Lat Pulldown", "Rope Triceps Pushdown"],
   bw: ["Parallel Bar Dips", "Inverted Row", "Weighted Pull-up", "Ab Wheel Rollout"],
 };
 const GYM_GEAR_OF = Object.fromEntries(Object.entries(GYM_GEAR).flatMap(([g, names]) => names.map((n) => [n, g])));

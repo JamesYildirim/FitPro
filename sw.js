@@ -1,6 +1,6 @@
 // Çevrimdışı çalışma: uygulama dosyaları önbelleğe alınır, ağ varsa güncel sürüm kullanılır.
 // Dosya eklediğinde/değiştirdiğinde VERSION'ı artır.
-const VERSION = "v3-13";
+const VERSION = "v3-14";
 const CACHE = "antrenman-" + VERSION;
 // Hareket videoları ayrı önbellekte durur: sürüm değişince silinmez, ilk izlenişte indirilir
 const MEDIA = "antrenman-media";

@@ -537,13 +537,36 @@ Object.assign(EXERCISE_INFO, {
   "Lying Leg Raise": { t: "legraise", m: "Alt karın, kalça fleksörleri" },
 });
 
+// ================= Makine / tutuş versiyonları =================
+Object.assign(TPL, {
+  revpecdeck: {
+    view: "front", base: { hip: [120, 110], ank: [128, 176], ed: 1 }, props: SEAT(120, 110),
+    keys: [{ hand: [128, 60] }, { hand: [186, 52] }],
+    cues: ["Makineye yüzün pede dönük otur, tutamaklar omuz hizasında.", "Kolları hafif bükük tutarak yanlara doğru geriye aç.", "Kürek kemiklerini sıkıp 1 sn tut, kontrollü şekilde öne getir."],
+  },
+});
+
+Object.assign(EXERCISE_INFO, {
+  "Machine Shoulder Press": { t: "dbpressSeated", props: [...SEAT(120, 120), { t: "rect", x: 92, y: 20, w: 5, h: 104 }, { t: "rect", x: 143, y: 20, w: 5, h: 104 }], m: "Omuz, triseps",
+    c: ["Koltuğu tutamaklar omuz hizasında olacak şekilde ayarla, sırt pedde.", "Tutamakları başının üstüne doğru it, dirsekleri tam kilitleme.", "Kontrollü şekilde omuz hizasına geri indir."] },
+  "Incline Machine Press": { t: "incline", props: [{ t: "line", x1: 153, y1: 147, x2: 96, y2: 107, w: 7 }, { t: "rect", x: 128, y: 146, w: 44, h: 6 }, { t: "rect", x: 140, y: 152, w: 6, h: 28 }, { t: "line", x1: 100, y1: 40, x2: 90, y2: 110, w: 5 }], m: "Üst göğüs, ön omuz, triseps",
+    c: ["Koltuğu tutamaklar üst göğüs hizasında olacak şekilde ayarla.", "Sırt ve kalça pedde, tutamakları yukarı-öne doğru it.", "Üst göğüste gerilme hissedene kadar kontrollü geri gel."] },
+  "Reverse Pec Deck": { t: "revpecdeck", m: "Arka omuz, üst sırt" },
+  "Rope Triceps Pushdown": { t: "pushdown", m: "Triseps (özellikle yan baş)",
+    c: ["Halatı iki ucundan, avuçlar birbirine dönük kavra; dirsekler gövdenin yanında sabit.", "Halatı aşağı it, altta uçları iki yana açarak tricepsi sık.", "Kontrollü şekilde göğüs hizasına geri bırak."] },
+  "Wide-Grip Lat Pulldown": { t: "pulldown", m: "Lat (dış kısım), orta sırt, biseps",
+    c: ["Barı omuz genişliğinin belirgin şekilde dışından, avuçlar önde kavra.", "Göğsü yukarı tutarak barı üst göğse çek, dirsekler aşağı-yana.", "Kontrollü şekilde kolları tam uzat."] },
+  "Close-Grip Lat Pulldown": { t: "pulldownN", m: "Lat (alt kısım), orta sırt, biseps",
+    c: ["Barı omuz genişliğinden dar, avuçlar önde kavra.", "Dirsekleri gövdeye yakın tutarak barı göğsün üstüne çek.", "Kontrollü şekilde kolları tam uzat."] },
+});
+
 // ================= Tempo yönü, faz etiketleri, kas vurgusu =================
 // "con": ilk hareket kaldırma/çekme (konsantrik) · "loop": eşit tempolu döngü · diğerleri "ecc" (önce indirme)
 const CON_FIRST = ["deadlift", "trapbar", "hipthrust", "kbswing", "machinepress", "fly", "pecdeck", "row", "dbrow",
   "cablerow", "chestrow", "invrow", "facepull", "revfly", "bandpull", "ohp", "pushpress", "dbpress", "dbpressSeated",
   "landmine", "pulldown", "pulldownN", "pullup", "chinup", "stepup", "legcurl", "seatedcurl", "legext", "calf",
   "seatedcalf", "curl", "inclinecurl", "pushdown", "lateral", "cablelateral", "pallof", "hangknee", "cablecrunch",
-  "bridge", "slidecurl", "bandpress", "legraise", "proneY"];
+  "bridge", "slidecurl", "bandpress", "legraise", "proneY", "revpecdeck"];
 const LOOP = ["farmer", "plank", "sideplank"];
 for (const [k, t] of Object.entries(TPL)) t.order = LOOP.includes(k) ? "loop" : CON_FIRST.includes(k) ? "con" : "ecc";
 
@@ -564,7 +587,7 @@ const HL = {
   thighTorso: ["deadlift", "trapbar", "rdl", "goodmorning", "backext", "hipthrust", "kbswing", "bridge", "slidecurl"],
   torsoArm: ["bench", "incline", "machinepress", "dbfly", "fly", "pecdeck", "pushup", "dips", "row", "dbrow", "cablerow",
     "chestrow", "invrow", "pulldown", "pulldownN", "pullup", "chinup", "floorpress", "bandpress"],
-  arm: ["facepull", "revfly", "bandpull", "lateral", "cablelateral", "ohp", "pushpress", "dbpress", "dbpressSeated",
+  arm: ["facepull", "revfly", "revpecdeck", "bandpull", "lateral", "cablelateral", "ohp", "pushpress", "dbpress", "dbpressSeated",
     "landmine", "curl", "inclinecurl", "pushdown", "ohtri", "skull", "pike", "benchdips", "proneY"],
   shin: ["calf", "seatedcalf"],
   torso: ["plank", "sideplank", "deadbug", "pallof", "hangknee", "cablecrunch", "abwheel", "legraise"],
