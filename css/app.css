@@ -147,6 +147,26 @@ input[type=number] { -moz-appearance: textfield; }
 .plan-ex .rx span { font-size: 11px; color: var(--muted); }
 .swap { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--inset); color: var(--muted); display: inline-grid; place-items: center; margin-top: 4px; }
 
+/* Süper set: programda bağlı hareketler sol çizgiyle gruplanır, aradaki düğme bağlar/ayırır */
+.plan-ex.ss { border-left: 3px solid var(--lime); padding-left: 10px; }
+.plan-ex.ss:not(.ss-first) { padding-top: 6px; }
+.plan-ex.ss:not(.ss-last) { padding-bottom: 6px; }
+.ss-tag { margin-bottom: 4px; }
+.ss-link { position: relative; display: flex; justify-content: center; padding: 2px 0; }
+.ss-link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid #1f1f23; }
+.ss-link.on::before { display: none; }
+.ss-link.on { border-left: 3px solid var(--lime); }
+.ss-link + .plan-ex { border-top: 0; }
+.ss-link button { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 0 10px; border-radius: 999px;
+  border: 1px dashed var(--line); background: var(--card, #111114); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; }
+.ss-link button svg.i { width: 12px; height: 12px; }
+.ss-link.on button { border-style: solid; border-color: var(--lime-line); color: var(--lime); }
+/* Süper set: antrenman ekranında grup kartları */
+.card.ss-card { border-color: var(--lime-line); }
+.card.ss-card.ss-cont { margin-bottom: 4px; }
+.ss-note { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--lime); }
+.set-row.next { border-color: var(--lime); box-shadow: 0 0 0 2px var(--lime-dim); }
+
 /* Hacim çubukları */
 .vrow { display: grid; grid-template-columns: 92px 1fr 70px; gap: 10px; align-items: center; margin-bottom: 9px; font-size: 13px; }
 .vbar { position: relative; height: 10px; background: var(--inset); border-radius: 999px; overflow: hidden; border: 1px solid #1f1f23; }
@@ -348,6 +368,14 @@ body.auth-mode .topbar, body.auth-mode .nav { display: none; }
 .stepper { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 10px; }
 .stepper button { min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--inset); font-size: 16px; font-weight: 800; color: var(--text); }
 .stepper b { text-align: center; font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepper.sm { grid-template-columns: 52px 1fr 52px; }
+.stepper.sm button { min-height: 44px; font-size: 20px; }
+.stepper.sm b { font-size: 22px; }
+/* Program: set × tekrar dokunulabilir */
+.rx-edit { display: block; margin-left: auto; padding: 2px 0; border: 0; background: none; color: var(--text); text-align: right; cursor: pointer; }
+.rx-edit b { display: block; font-size: 15px; border-bottom: 1px dashed var(--line-2); }
+.rx-edit span { font-size: 11px; color: var(--muted); }
+.rx-edit:hover b, .rx-edit:focus-visible b { border-bottom-color: var(--lime); }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .setting-row:first-of-type { border-top: 0; }
 .setting-row .tiny { display: block; margin-top: 2px; }

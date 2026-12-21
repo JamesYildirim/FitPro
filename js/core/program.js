@@ -347,8 +347,7 @@ export function generateProgram({ age, goal, days, level, seed, profile, locatio
   }));
   for (const s of sessions) {
     delete s.dayNames;
-    // Tahmini süre: ısınma 10 dk + her set için ~40 sn çalışma + dinlenme
-    s.minutes = Math.round((10 + s.exercises.reduce((a, e) => a + e.sets * (40 + (e.restS || 90)), 0) / 60) / 5) * 5;
+    s.minutes = estimateMinutes(s);
   }
 
   const week = ALL_DAYS.map((d) => {
@@ -405,9 +404,114 @@ export function generateProgram({ age, goal, days, level, seed, profile, locatio
   };
 }
 
+// ---------- Süper set ----------
+// Ardışık ve aynı `ss` değerini taşıyan hareketler bir süper set grubudur: aralarında dinlenilmez,
+// dinlenme gruptaki son hareketten sonra verilir. Program hareketlerinde de aktif seans hareketlerinde de çalışır.
+const SS_SWITCH_S = 15; // süper sette bir hareketten diğerine geçiş süresi (tahmin için)
+
+// i. hareketin grubu: { start, end, pos (1'den), size } · grupta değilse null
+export function supersetGroup(exercises, i) {
+  const id = exercises[i]?.ss;
+  if (!id) return null;
+  let start = i, end = i;
+  while (exercises[start - 1]?.ss === id) start--;
+  while (exercises[end + 1]?.ss === id) end++;
+  return end > start ? { start, end, pos: i - start + 1, size: end - start + 1 } : null;
+}
+
+// Grubun son hareketi değilse true (bu hareketten sonra dinlenilmez)
+export const continuesSuperset = (exercises, i) => !!exercises[i]?.ss && exercises[i + 1]?.ss === exercises[i].ss;
+
+// i ve i+1. hareketleri süper set olarak bağlar; zaten bağlılarsa aradan ayırır
+export function toggleSuperset(day, i) {
+  const ex = day.exercises;
+  const a = ex[i], b = ex[i + 1];
+  if (!a || !b) return false;
+  const newId = () => { let n = 1; while (ex.some((e) => e.ss === "s" + n)) n++; return "s" + n; };
+  if (a.ss && a.ss === b.ss) {
+    const old = a.ss, id = newId();
+    for (let k = i + 1; k < ex.length && ex[k].ss === old; k++) ex[k].ss = id;
+  } else {
+    const id = a.ss || b.ss || newId(), old = b.ss;
+    a.ss = id;
+    for (let k = i + 1; k < ex.length && (k === i + 1 || (old && ex[k].ss === old)); k++) ex[k].ss = id;
+  }
+  // Tek başına kalan hareketin etiketi silinir
+  for (let k = 0; k < ex.length; k++) if (ex[k].ss && !supersetGroup(ex, k)) delete ex[k].ss;
+  day.minutes = estimateMinutes(day);
+  return true;
+}
+
+// Seansta i. hareketin j. seti bitince dinlenmeden geçilecek hareket (aynı grupta, j. seti henüz yapılmamış) · yoksa null
+export function nextInSuperset(exercises, i, j) {
+  const g = supersetGroup(exercises, i);
+  if (!g) return null;
+  for (let k = i + 1; k <= g.end; k++) if (exercises[k].log?.[j] && !exercises[k].log[j].done) return k;
+  return null;
+}
+
+// Tahmini süre: ısınma 10 dk + her set için ~40 sn çalışma + dinlenme (süper sette ara geçiş kısa)
+export function estimateMinutes(day) {
+  const ex = day.exercises;
+  const sec = ex.reduce((a, e, i) => a + e.sets * (40 + (continuesSuperset(ex, i) ? SS_SWITCH_S : e.restS || 90)), 0);
+  return Math.round((10 + sec / 60) / 5) * 5;
+}
+
 export function volumeTable(program) {
   const v = computeVolume(program.week.filter((d) => !d.rest));
   return program.volume.map((row) => ({ ...row, sets: Math.round(v[row.key] * 2) / 2 }));
+}
+
+// ---------- Set / tekrar / dinlenme düzenleme ----------
+// Süreli ("30–45 sn") ve mesafeli ("30–40 m") reçetelerin birimi; tekrar için ""
+export const repsUnit = (reps) => (/\bm$/.test(String(reps)) ? "m" : /sn/.test(String(reps)) ? "sn" : "");
+// "8–12" / "45–60 sn" → [8, 12]; okunamazsa null
+export function repsRange(reps) {
+  const m = String(reps).match(/(\d+)\s*[–-]\s*(\d+)/);
+  if (m) return [+m[1], +m[2]];
+  const n = parseInt(reps, 10);
+  return Number.isFinite(n) ? [n, n] : null;
+}
+export function restText(s) {
+  if (!s) return "yok";
+  if (s < 120 && s % 60) return `${s} sn`;
+  return s % 60 ? `${Math.floor(s / 60)} dk ${s % 60} sn` : `${s / 60} dk`;
+}
+const clampInt = (x, lo, hi) => Math.min(hi, Math.max(lo, Math.round(Number(x) || 0)));
+
+// Kullanıcının kendi reçetesi: { sets, lo, hi, restS }. İlk düzenlemede bilimsel öneri `orig` olarak saklanır.
+export function editPrescription(program, dayIndex, exIndex, { sets, lo, hi, restS }) {
+  const day = program.week[dayIndex];
+  const e = day?.exercises?.[exIndex];
+  if (!e) return false;
+  if (!e.orig) e.orig = { sets: e.sets, reps: e.reps, baseReps: e.baseReps, rest: e.rest, restS: e.restS };
+  const unit = repsUnit(e.reps);
+  const max = unit === "sn" ? 600 : unit === "m" ? 400 : 100;
+  let a = clampInt(lo, 1, max), b = clampInt(hi, 1, max);
+  if (a > b) [a, b] = [b, a];
+  const range = a === b ? `${a}` : `${a}–${b}`;
+  e.sets = clampInt(sets, 1, 10);
+  if (unit) e.reps = `${range} ${unit}`;
+  else e.reps = e.baseReps = range; // öneri motoru tekrar aralığını baseReps'ten okur
+  e.restS = clampInt(restS, 0, 600);
+  e.rest = restText(e.restS);
+  e.custom = !(e.sets === e.orig.sets && e.reps === e.orig.reps && e.restS === e.orig.restS);
+  if (!e.custom) resetPrescription(program, dayIndex, exIndex);
+  program.volume = volumeTable(program);
+  day.minutes = estimateMinutes(day);
+  return true;
+}
+
+// Bilimsel öneriye geri dön
+export function resetPrescription(program, dayIndex, exIndex) {
+  const day = program.week[dayIndex];
+  const e = day?.exercises?.[exIndex];
+  if (!e?.orig) return false;
+  Object.assign(e, e.orig);
+  delete e.orig; delete e.custom;
+  program.volume = volumeTable(program);
+  day.minutes = estimateMinutes(day);
+  return true;
 }
 
 // Bir hareketi seçilen alternatifle değiştir (aynı gündeki başka bir hareketle çakışamaz)
@@ -417,6 +521,7 @@ export function replaceExercise(program, dayIndex, exIndex, next) {
   if (!ex.alts.includes(next) || next === ex.name || day.exercises.some((e) => e.name === next)) return false;
   ex.name = next;
   ex.reps = timedReps(next) || ex.baseReps;
+  if (ex.orig) ex.orig.reps = timedReps(next) || ex.orig.baseReps;
   if (ex.pool) {
     ex.mus = musclesOf(next, ex.pool);
     program.volume = volumeTable(program); // kas dağılımı değişebilir (ör. Hip Thrust)

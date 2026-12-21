@@ -7,6 +7,7 @@ import { nextTrainingDay } from "./plan.js";
 import { startRest } from "./timer.js";
 import { settings, restFor, restSeconds, clampRest, mmss, REST_STEP } from "../state/settings.js";
 import { syncWakeLock } from "./wake.js";
+import { supersetGroup, continuesSuperset, nextInSuperset } from "../core/program.js";
 
 // Hareketin dinlenme süresi etiketi (dokununca harekete özel süre ayarlanır)
 function restLabel(e) {
@@ -67,6 +68,7 @@ export async function startSession(dayIndex) {
       const sg = suggest(state.history, { name: e.name, pool: e.pool, role: e.role, baseReps: e.baseReps || e.reps });
       return {
         name: e.name, pool: e.pool, role: e.role, baseReps: e.baseReps || e.reps, reps: e.reps, rest: e.rest, restS: e.restS || 90,
+        ...(e.ss ? { ss: e.ss } : {}),
         sugg: { kind: sg.kind, text: sg.text, last: sg.last ? { date: sg.last.date, sets: sg.last.sets } : null },
         log: Array.from({ length: e.sets }, () => ({ kg: sg.kg ?? "", reps: sg.reps ?? "", done: false })),
       };
@@ -153,17 +155,20 @@ function idleView() {
     </div>`;
 }
 
-function exerciseCard(e, i) {
+function exerciseCard(e, i, all) {
   const timed = isTimed(e.reps);
   const bw = isBodyweight(e.name);
   const last = e.sugg.last ? `Son: ${setsText(e.sugg.last.sets)} (${fmtDate(e.sugg.last.date)})` : "İlk kez yapıyorsun";
-  return `<div class="card" data-ex="${i}">
+  const g = supersetGroup(all, i);
+  const cont = continuesSuperset(all, i);
+  return `<div class="card${g ? " ss-card" : ""}${cont ? " ss-cont" : ""}" data-ex="${i}">
     <div class="ex-head">
       <div class="meta">
-        <span class="tag">${esc(e.role)}</span>
+        <span class="tag">${esc(e.role)}</span>${g ? ` <span class="tag lime">Süper set ${g.pos}/${g.size}</span>` : ""}
         <button type="button" class="ex-name" style="margin-top:4px" data-demo="${esc(e.name)}">${esc(e.name)}</button>
         <div class="ex-sub">Hedef ${e.log.length} × ${esc(e.reps)}</div>
-        <button type="button" class="rest-chip" data-rest aria-label="${esc(e.name)} dinlenme süresini ayarla">${icon("clock")}${esc(restLabel(e))}</button>
+        ${cont ? `<div class="ss-note">↓ Dinlenmeden ${esc(all[i + 1].name)}</div>`
+          : `<button type="button" class="rest-chip" data-rest aria-label="${esc(e.name)} dinlenme süresini ayarla">${icon("clock")}${esc(restLabel(e))}${g ? " · tur sonu" : ""}</button>`}
       </div>
     </div>
     <div class="suggest ${e.sugg.kind}"><div class="tiny muted">${esc(last)}</div>${esc(e.sugg.text)}</div>
@@ -192,7 +197,7 @@ function activeView() {
       </div>
       <div class="bar" style="margin-top:12px"><i style="width:${t.pct}%"></i></div>
     </div>
-    ${a.exercises.map(exerciseCard).join("")}
+    ${a.exercises.map((e, i) => exerciseCard(e, i, a.exercises)).join("")}
     <button type="button" class="btn primary block" data-finish>${icon("flag")} Antrenmanı bitir ve kaydet</button>
     <button type="button" class="btn danger block" style="margin-top:10px" data-cancel>Seansı iptal et</button>`;
 }
@@ -227,14 +232,33 @@ export function render(main, ctx) {
       s.done = !s.done;
       if (settings().vibrate) vibrate(s.done ? 40 : 15);
       save();
+      let focus = null; // [hareket, set]: yeniden çizimden sonra ekranda gösterilecek set
       if (s.done) {
-        const all = state.active.exercises.every((x) => x.log.every((y) => y.done));
+        const list = state.active.exercises;
+        const i = +card.dataset.ex, j = +doneBtn.dataset.done;
+        const all = list.every((x) => x.log.every((y) => y.done));
+        const nxt = all ? null : nextInSuperset(list, i, j);
+        const g = supersetGroup(list, i);
         const sec = restFor(ex);
         if (all) toast("Tüm setler tamam! Antrenmanı bitirip kaydedebilirsin.");
-        else if (sec) { startRest(sec); toast(`Set kaydedildi · ${mmss(sec)} dinlenme`); }
-        else toast("Set kaydedildi");
+        else if (nxt != null) { toast(`Süper set · dinlenmeden ${list[nxt].name}`); focus = [nxt, j]; }
+        else {
+          if (sec) { startRest(sec); toast(g ? `Tur tamam · ${mmss(sec)} dinlenme` : `Set kaydedildi · ${mmss(sec)} dinlenme`); }
+          else toast(g ? "Tur tamam" : "Set kaydedildi");
+          // Süper sette tur bitince grubun yapılmamış ilk setine dön
+          if (g) for (let k = g.start; k <= g.end && !focus; k++) {
+            const sj = list[k].log.findIndex((y) => !y.done);
+            if (sj >= 0) focus = [k, sj];
+          }
+        }
       }
-      return ctx.refresh();
+      ctx.refresh(); // eşzamanlı çizer
+      const row = focus && main.querySelector(`[data-ex="${focus[0]}"] [data-done="${focus[1]}"]`)?.closest(".set-row");
+      if (row) {
+        row.classList.add("next");
+        row.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
     }
     if (e.target.closest("[data-rest]") && card) {
       openRestSheet(state.active.exercises[+card.dataset.ex], ctx.refresh);
