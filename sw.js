@@ -1,9 +1,10 @@
 // Çevrimdışı çalışma: uygulama dosyaları önbelleğe alınır, ağ varsa güncel sürüm kullanılır.
 // Dosya eklediğinde/değiştirdiğinde VERSION'ı artır.
-const VERSION = "v3-19";
+const VERSION = "v3-20";
 const CACHE = "antrenman-" + VERSION;
 // Hareket videoları ayrı önbellekte durur: sürüm değişince silinmez, ilk izlenişte indirilir
-const MEDIA = "antrenman-media";
+// Var olan bir video yenilenirse sondaki sayı artırılır, yoksa telefonlar eskisini gösterir
+const MEDIA = "antrenman-media-2";
 const ASSETS = [
   "./", "index.html", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "css/app.css",
   "js/app.js", "js/config.js", "js/state/store.js", "js/state/settings.js", "js/ui/wake.js",
